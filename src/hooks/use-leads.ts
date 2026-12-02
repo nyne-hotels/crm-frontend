@@ -104,6 +104,7 @@ export const useLeadOwners = () =>
 
 export interface LeadRequestInput {
   source: LeadSource
+  campaignId?: number | null // with source 'campaign', and only then
   propertyId: string | null
   checkIn: string | null
   checkOut: string | null

@@ -54,8 +54,8 @@ export const needsDetails = (lead: { status: LeadStatus; quotedValue: number | n
   to === 'lost' || to === 'booked' || (to === 'quoted' && lead.quotedValue == null) || (!isOpen(lead.status) && isOpen(to))
 
 // ---------- sources ----------
-// The sources staff pick. 'campaign' is set only by a campaign's public form,
-// with the campaign, so it isn't offered when adding or editing a lead.
+// Where a lead came from. 'campaign' comes with the campaign: a campaign's
+// public form sets it, and staff can pick it with the campaign.
 export const LEAD_SOURCES = [
   'website_form',
   'whatsapp',
@@ -65,12 +65,13 @@ export const LEAD_SOURCES = [
   'agent',
   'walk_in',
   'ota_message',
+  'campaign',
   'other',
 ] as const
-export type LeadSource = (typeof LEAD_SOURCES)[number] | 'campaign'
+export type LeadSource = (typeof LEAD_SOURCES)[number]
 
 // every source, for filtering
-export const ALL_LEAD_SOURCES: LeadSource[] = [...LEAD_SOURCES.slice(0, -1), 'campaign', 'other']
+export const ALL_LEAD_SOURCES: LeadSource[] = [...LEAD_SOURCES]
 
 export const SOURCE_LABELS: Record<LeadSource, string> = {
   website_form: 'Website form',

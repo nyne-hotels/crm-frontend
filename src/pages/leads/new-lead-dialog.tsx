@@ -14,6 +14,7 @@ import { Input } from '@/components/ui/input'
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select'
 import { Separator } from '@/components/ui/separator'
 import { Textarea } from '@/components/ui/textarea'
+import { useCampaigns } from '@/hooks/use-campaigns'
 import { useLeadMutations, useLeadOwners } from '@/hooks/use-leads'
 import { useMe } from '@/hooks/use-me'
 import { useOccasionOptions, usePropertyOptions } from '@/hooks/use-reference-data'
@@ -41,6 +42,7 @@ const schema = z
     phoneNumber: z.string().trim(),
     phoneCountry: z.string().nullable(),
     source: z.enum(LEAD_SOURCES, 'Choose where the enquiry came from'),
+    campaignId: z.string(),
     propertyId: z.string(),
     checkIn: z.string(),
     checkOut: z.string(),
@@ -62,6 +64,9 @@ const schema = z
       }
     } else if (!v.person) {
       ctx.addIssue({ code: 'custom', path: ['person'], message: 'Find the person, or add them as new' })
+    }
+    if (v.source === 'campaign' && !v.campaignId) {
+      ctx.addIssue({ code: 'custom', path: ['campaignId'], message: 'Choose the campaign' })
     }
     if (v.checkIn && v.checkOut && v.checkOut < v.checkIn) {
       ctx.addIssue({ code: 'custom', path: ['checkOut'], message: 'Check-out cannot be before check-in' })
@@ -85,7 +90,7 @@ export function NewLeadDialog({
       <DialogContent className="max-h-[calc(100svh-2rem)] overflow-y-auto sm:max-w-2xl">
         <DialogHeader>
           <DialogTitle>New lead</DialogTitle>
-          <DialogDescription>An enquiry by website, WhatsApp, Instagram, phone, email, an agent, a walk-in or an OTA.</DialogDescription>
+          <DialogDescription>An enquiry by website, WhatsApp, Instagram, phone, email, an agent, a walk-in, an OTA or a campaign.</DialogDescription>
         </DialogHeader>
         {open && <LeadForm person={person} onClose={() => onOpenChange(false)} />}
       </DialogContent>
@@ -99,6 +104,7 @@ function LeadForm({ person, onClose }: { person?: PickedGuest; onClose: () => vo
   const { data: owners = [] } = useLeadOwners()
   const { data: hotels = [] } = usePropertyOptions()
   const { data: occasionOptions = [] } = useOccasionOptions()
+  const { data: campaigns = [] } = useCampaigns()
   const { create } = useLeadMutations()
   const [error, setError] = useState<string | null>(null)
   const today = hotelToday()
@@ -122,6 +128,7 @@ function LeadForm({ person, onClose }: { person?: PickedGuest; onClose: () => vo
       phoneNumber: '',
       phoneCountry: DEFAULT_PHONE_COUNTRY,
       source: undefined,
+      campaignId: '',
       propertyId: NONE,
       checkIn: '',
       checkOut: '',
@@ -133,9 +140,9 @@ function LeadForm({ person, onClose }: { person?: PickedGuest; onClose: () => vo
       note: '',
     },
   })
-  const [newPerson, checkIn, checkOut, email, phoneNumber, phoneCountry] = useWatch({
+  const [newPerson, checkIn, checkOut, email, phoneNumber, phoneCountry, source] = useWatch({
     control,
-    name: ['newPerson', 'checkIn', 'checkOut', 'email', 'phoneNumber', 'phoneCountry'],
+    name: ['newPerson', 'checkIn', 'checkOut', 'email', 'phoneNumber', 'phoneCountry', 'source'],
   })
   const nights = checkIn && checkOut ? nightsBetween(checkIn, checkOut) : null
 
@@ -144,6 +151,7 @@ function LeadForm({ person, onClose }: { person?: PickedGuest; onClose: () => vo
     try {
       const lead = await create.mutateAsync({
         source: v.source,
+        campaignId: v.source === 'campaign' ? Number(v.campaignId) : null,
         propertyId: v.propertyId === NONE ? null : v.propertyId,
         checkIn: v.checkIn || null,
         checkOut: v.checkOut || null,
@@ -288,6 +296,24 @@ function LeadForm({ person, onClose }: { person?: PickedGuest; onClose: () => vo
             </SelectField>
           </Field>
         </div>
+        {source === 'campaign' && (
+          <Field
+            label="Campaign"
+            htmlFor="lead-campaign"
+            error={errors.campaignId?.message}
+            hint={campaigns.some((c) => c.isActive) ? undefined : 'No open campaigns. Add one under Campaigns.'}
+          >
+            <SelectField control={control} name="campaignId" id="lead-campaign" placeholder="Which campaign?">
+              {campaigns
+                .filter((c) => c.isActive)
+                .map((c) => (
+                  <SelectItem key={c.id} value={String(c.id)}>
+                    {c.name}
+                  </SelectItem>
+                ))}
+            </SelectField>
+          </Field>
+        )}
         <div className="grid items-start gap-4 sm:grid-cols-2">
           <Field label="Check-in" htmlFor="lead-checkIn">
             <Input id="lead-checkIn" type="date" {...register('checkIn')} />
@@ -360,7 +386,7 @@ function SelectField({
   children,
 }: {
   control: Control<Values>
-  name: 'source' | 'propertyId' | 'occasionId' | 'ownerId'
+  name: 'source' | 'campaignId' | 'propertyId' | 'occasionId' | 'ownerId'
   id: string
   placeholder?: string
   children: React.ReactNode

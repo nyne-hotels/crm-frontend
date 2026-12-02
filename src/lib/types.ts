@@ -791,7 +791,7 @@ export interface LeadCard {
   id: number
   status: LeadStatus
   source: LeadSource
-  campaign: { id: number; name: string } | null // the campaign whose form they sent (source 'campaign')
+  campaign: { id: number; name: string } | null // with source 'campaign': its form, or picked by staff
   contactId: number
   firstName: string | null
   lastName: string | null
@@ -822,6 +822,7 @@ export interface Lead extends LeadCard {
     phone: string | null
   }
   occasionId: number | null
+  fromForm: boolean // sent through a campaign's form: it keeps its campaign
   created: LastUpdated
   lastUpdated: LastUpdated
   today: string

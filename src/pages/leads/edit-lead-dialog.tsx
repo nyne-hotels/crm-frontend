@@ -5,6 +5,7 @@ import { Button } from '@/components/ui/button'
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from '@/components/ui/dialog'
 import { Input } from '@/components/ui/input'
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select'
+import { useCampaigns } from '@/hooks/use-campaigns'
 import { useLeadMutations, useLeadOwners } from '@/hooks/use-leads'
 import { useOccasionOptions, usePropertyOptions } from '@/hooks/use-reference-data'
 import { useGuestStays } from '@/hooks/use-stays'
@@ -37,7 +38,9 @@ function EditForm({ lead, onClose }: { lead: Lead; onClose: () => void }) {
   const { data: owners = [] } = useLeadOwners()
   const { data: hotels = [] } = usePropertyOptions()
   const { data: occasions = [] } = useOccasionOptions()
+  const { data: campaigns = [] } = useCampaigns()
   const [source, setSource] = useState<LeadSource>(lead.source)
+  const [campaignId, setCampaignId] = useState(lead.campaign ? String(lead.campaign.id) : '')
   const [propertyId, setPropertyId] = useState(lead.propertyId ?? NONE)
   const [checkIn, setCheckIn] = useState(lead.checkIn ?? '')
   const [checkOut, setCheckOut] = useState(lead.checkOut ?? '')
@@ -55,6 +58,7 @@ function EditForm({ lead, onClose }: { lead: Lead; onClose: () => void }) {
   async function submit(e: React.FormEvent) {
     e.preventDefault()
     setError(null)
+    if (source === 'campaign' && !campaignId) return setError('Choose the campaign')
     if (checkIn && checkOut && checkOut < checkIn) return setError('Check-out cannot be before check-in')
     if (!/^\d{0,2}$/.test(adults.trim()) || !/^\d{0,2}$/.test(children.trim())) return setError('Enter a number of people')
     if (amount.trim() && !/^\d+([.,]\d{1,2})?$/.test(amount.trim())) return setError('Enter the quoted amount, e.g. 1600 or 1600.50')
@@ -63,8 +67,8 @@ function EditForm({ lead, onClose }: { lead: Lead; onClose: () => void }) {
     try {
       await update.mutateAsync({
         id: lead.id,
-        // a campaign lead keeps its source
-        ...(lead.source === 'campaign' ? {} : { source }),
+        // a lead from a campaign's form keeps its source and campaign
+        ...(lead.fromForm ? {} : { source, campaignId: source === 'campaign' ? Number(campaignId) : null }),
         propertyId: propertyId === NONE ? null : propertyId,
         checkIn: checkIn || null,
         checkOut: checkOut || null,
@@ -88,7 +92,7 @@ function EditForm({ lead, onClose }: { lead: Lead; onClose: () => void }) {
       <FormError message={error} />
       <div className="grid items-start gap-4 sm:grid-cols-2">
         <Field label="Source" htmlFor="edit-source">
-          {lead.source === 'campaign' ? (
+          {lead.fromForm ? (
             <p id="edit-source" className="flex h-9 items-center text-sm text-muted-foreground">
               Campaign{lead.campaign && `: ${lead.campaign.name}`}
             </p>
@@ -123,6 +127,26 @@ function EditForm({ lead, onClose }: { lead: Lead; onClose: () => void }) {
           </Select>
         </Field>
       </div>
+      {!lead.fromForm && source === 'campaign' && (
+        <Field label="Campaign" htmlFor="edit-campaign">
+          <Select value={campaignId || undefined} onValueChange={setCampaignId}>
+            <SelectTrigger id="edit-campaign" className="w-full">
+              <SelectValue placeholder="Which campaign?" />
+            </SelectTrigger>
+            <SelectContent>
+              {/* open campaigns, and the lead's own even if it has closed */}
+              {campaigns
+                .filter((c) => c.isActive || String(c.id) === campaignId)
+                .map((c) => (
+                  <SelectItem key={c.id} value={String(c.id)}>
+                    {c.name}
+                    {!c.isActive && ' (closed)'}
+                  </SelectItem>
+                ))}
+            </SelectContent>
+          </Select>
+        </Field>
+      )}
       <div className="grid items-start gap-4 sm:grid-cols-2">
         <Field label="Check-in" htmlFor="edit-checkIn">
           <Input id="edit-checkIn" type="date" value={checkIn} onChange={(e) => setCheckIn(e.target.value)} />
