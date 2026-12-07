@@ -28,7 +28,8 @@ export const useLeadVouchers = (leadId: number, enabled: boolean) =>
   })
 
 // a recipient added from the voucher page: an email, a phone or an address will do
-export interface NewRecipientInput {
+// A recipient, or the purchaser of a voucher added by hand; they become a contact.
+export interface NewPersonInput {
   firstName: string
   lastName: string | null
   email: string | null
@@ -39,7 +40,7 @@ export interface NewRecipientInput {
 export type VoucherChanges = {
   purchaserContactId?: number
   recipientContactId?: number | null
-  newRecipient?: NewRecipientInput
+  newRecipient?: NewPersonInput
   giftFor?: GiftFor | null
   occasion?: GiftOccasion | null
   amount?: number | null
@@ -59,7 +60,12 @@ export function useVoucherMutations() {
   }
   const post = <T>(path: string, body?: T) => api<Voucher>(path, { method: 'POST', body })
   return {
-    create: useMutation({ mutationFn: (leadId: number) => post('/vouchers', { leadId }), onSuccess: saved }),
+    // on a lead, or by hand: the purchaser picked or added
+    create: useMutation({
+      mutationFn: (from: { leadId: number } | { purchaserContactId: number } | { newPurchaser: NewPersonInput }) =>
+        post('/vouchers', from),
+      onSuccess: saved,
+    }),
     update: useMutation({
       mutationFn: ({ id, ...input }: { id: number } & VoucherChanges) =>
         api<Voucher>(`/vouchers/${id}`, { method: 'PATCH', body: input }),
@@ -93,7 +99,7 @@ export function useStartVoucher(leadId: number) {
     pending: create.isPending,
     run: async () => {
       try {
-        const voucher = await create.mutateAsync(leadId)
+        const voucher = await create.mutateAsync({ leadId })
         toast.success('Voucher started. Add the recipient, amount and payment, then generate it.')
         navigate(`/vouchers/${voucher.id}`)
       } catch (err) {

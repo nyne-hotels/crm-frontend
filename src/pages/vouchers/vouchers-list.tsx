@@ -1,23 +1,30 @@
-import { ChevronLeftIcon, ChevronRightIcon, SearchIcon } from 'lucide-react'
+import { ChevronLeftIcon, ChevronRightIcon, PlusIcon, SearchIcon } from 'lucide-react'
 import { useState } from 'react'
 import { Link, useNavigate, useSearchParams } from 'react-router'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table'
 import { useDebouncedValue } from '@/hooks/use-debounced-value'
+import { useMe } from '@/hooks/use-me'
 import { useVouchers } from '@/hooks/use-vouchers'
 import { formatCount, formatDate } from '@/lib/format'
+import { can } from '@/lib/permissions'
 import type { VoucherShow } from '@/lib/types'
 import { cn } from '@/lib/utils'
 import { voucherAmount, VOUCHER_SHOW_LABELS, VOUCHER_SHOWS } from '@/lib/vouchers'
 import { VoucherStatusChip } from './voucher-badges'
+import { NewVoucherDialog } from './voucher-dialogs'
 
 // Vouchers (/vouchers): every gift voucher. "To issue" are drafts a voucher
 // campaign's form started (or staff started on a lead), oldest first, waiting
-// for a call to the purchaser. Search finds a code however it's typed, so a
+// for a call to the purchaser. "New voucher" adds one by hand, for someone
+// buying by phone or in person. Search finds a code however it's typed, so a
 // hotel can check one a guest hands over.
 export function VouchersPage() {
   const navigate = useNavigate()
+  const { data: me } = useMe()
+  const canEdit = can(me?.permissions, 'vouchers', 'edit')
+  const [adding, setAdding] = useState(false)
   const [params, setParams] = useSearchParams()
   const showParam = params.get('show') as VoucherShow | null
   const show: VoucherShow = showParam && VOUCHER_SHOWS.includes(showParam) ? showParam : 'to_issue'
@@ -35,12 +42,20 @@ export function VouchersPage() {
 
   return (
     <div className="mx-auto grid max-w-6xl gap-4">
-      <h1 className="font-heading text-2xl font-semibold">Vouchers</h1>
+      <div className="flex flex-wrap items-center justify-between gap-3">
+        <h1 className="font-heading text-2xl font-semibold">Vouchers</h1>
+        {canEdit && (
+          <Button onClick={() => setAdding(true)}>
+            <PlusIcon /> New voucher
+          </Button>
+        )}
+      </div>
       <p className="max-w-3xl text-sm text-muted-foreground">
         Nyne cash vouchers. Each one from a gift voucher campaign's form starts here as a voucher to issue: call the
-        purchaser for the recipient and payment, then generate its code. Issued vouchers can be downloaded, printed and
-        emailed, and marked redeemed when they're used.
+        purchaser for the recipient and payment, then generate its code. For someone buying by phone or in person, add
+        a new voucher. Issued vouchers can be downloaded, printed and emailed, and marked redeemed when they're used.
       </p>
+      <NewVoucherDialog open={adding} onOpenChange={setAdding} />
 
       <div className="flex flex-wrap items-center gap-3">
         <div className="flex flex-wrap gap-1.5" role="tablist" aria-label="Show">
@@ -118,7 +133,9 @@ export function VouchersPage() {
                           {v.code ?? <span className="font-normal text-muted-foreground italic">Not issued</span>}
                         </Link>
                         <div className="text-xs text-muted-foreground">
-                          {v.status === 'draft' ? `Enquired ${formatDate(v.createdAt)}` : v.campaign?.name}
+                          {v.status === 'draft'
+                            ? `${v.campaign ? 'Enquired' : 'Started'} ${formatDate(v.createdAt)}`
+                            : (v.campaign?.name ?? (v.leadId ? 'From a lead' : 'Added by hand'))}
                         </div>
                       </TableCell>
                       <TableCell className="max-w-52 truncate">{v.purchaser.name ?? 'No name'}</TableCell>

@@ -1,4 +1,5 @@
 import { useState, type FormEvent } from 'react'
+import { useNavigate } from 'react-router'
 import { toast } from 'sonner'
 import { Field, FormError } from '@/components/field'
 import { Button } from '@/components/ui/button'
@@ -9,11 +10,13 @@ import { Label } from '@/components/ui/label'
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select'
 import { Textarea } from '@/components/ui/textarea'
 import { usePropertyOptions } from '@/hooks/use-reference-data'
-import { useVoucherMutations } from '@/hooks/use-vouchers'
+import { useVoucherMutations, type NewPersonInput } from '@/hooks/use-vouchers'
 import { errorMessage } from '@/lib/api'
 import { formatDate, fullName } from '@/lib/format'
 import type { Voucher, VoucherPerson } from '@/lib/types'
 import { TABLE_BY_NYNE } from '@/lib/vouchers'
+import { GuestPicker, type PickedGuest } from '../stays/guest-picker'
+import { NewPersonForm } from './new-person-form'
 
 type Role = 'purchaser' | 'recipient'
 
@@ -246,6 +249,91 @@ export function CancelVoucherDialog({
             {cancel.isPending ? 'Cancelling…' : 'Cancel voucher'}
           </Button>
         </DialogFooter>
+      </DialogContent>
+    </Dialog>
+  )
+}
+
+// New voucher, by hand: for someone buying one by phone or in person rather
+// than through a voucher campaign's form. Staff choose who's buying it (or add
+// them); the draft opens with no lead or campaign, ready for the recipient,
+// amount and payment.
+export function NewVoucherDialog({ open, onOpenChange }: { open: boolean; onOpenChange: (open: boolean) => void }) {
+  const navigate = useNavigate()
+  const { create } = useVoucherMutations()
+  const [purchaser, setPurchaser] = useState<PickedGuest | null>(null)
+  const [adding, setAdding] = useState<string | null>(null) // what was typed in the search
+  const [error, setError] = useState<string | null>(null)
+
+  function close(next: boolean) {
+    if (!next) {
+      setPurchaser(null)
+      setAdding(null)
+      setError(null)
+    }
+    onOpenChange(next)
+  }
+
+  async function start(from: { purchaserContactId: number } | { newPurchaser: NewPersonInput }) {
+    const voucher = await create.mutateAsync(from)
+    toast.success('Voucher started. Add the recipient, amount and payment, then generate it.')
+    close(false)
+    navigate(`/vouchers/${voucher.id}`)
+  }
+
+  async function startPicked(e: FormEvent) {
+    e.preventDefault()
+    setError(null)
+    if (!purchaser) return setError('Choose who is buying the voucher')
+    try {
+      await start({ purchaserContactId: purchaser.id })
+    } catch (err) {
+      setError(errorMessage(err))
+    }
+  }
+
+  return (
+    <Dialog open={open} onOpenChange={close}>
+      <DialogContent className="sm:max-w-lg">
+        <DialogHeader>
+          <DialogTitle>New voucher</DialogTitle>
+          <DialogDescription>
+            For a voucher bought by phone or in person. Choose who is buying it; you add the recipient, amount and
+            payment next.
+          </DialogDescription>
+        </DialogHeader>
+        {adding !== null ? (
+          <NewPersonForm
+            typed={adding}
+            submitLabel="Add and start the voucher"
+            pending={create.isPending}
+            onCancel={() => setAdding(null)}
+            onSubmit={(person) => start({ newPurchaser: person })}
+          />
+        ) : (
+          <form id="new-voucher" onSubmit={startPicked} className="grid gap-3">
+            <FormError message={error} />
+            <Field label="Purchaser" htmlFor="new-voucher-purchaser">
+              <GuestPicker
+                id="new-voucher-purchaser"
+                value={purchaser}
+                onChange={setPurchaser}
+                newLabel="New person"
+                onNewGuest={(typed) => setAdding(typed)}
+              />
+            </Field>
+          </form>
+        )}
+        {adding === null && (
+          <DialogFooter>
+            <Button variant="outline" onClick={() => close(false)}>
+              Cancel
+            </Button>
+            <Button type="submit" form="new-voucher" disabled={!purchaser || create.isPending}>
+              {create.isPending ? 'Starting…' : 'Start voucher'}
+            </Button>
+          </DialogFooter>
+        )}
       </DialogContent>
     </Dialog>
   )

@@ -12,7 +12,6 @@ import {
   SparklesIcon,
   TicketCheckIcon,
   Undo2Icon,
-  XIcon,
 } from 'lucide-react'
 import { useState, type FormEvent, type ReactNode } from 'react'
 import { Link, useParams } from 'react-router'
@@ -20,7 +19,6 @@ import { toast } from 'sonner'
 import { ConfirmDialog } from '@/components/confirm-dialog'
 import { Field, FormError } from '@/components/field'
 import { CreatedAndUpdated } from '@/components/last-updated'
-import { PhoneInput } from '@/components/phone-input'
 import { Button } from '@/components/ui/button'
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card'
 import {
@@ -40,7 +38,7 @@ import { ApiError, errorMessage } from '@/lib/api'
 import { formatDate, formatDateTime, fullName } from '@/lib/format'
 import { addDays } from '@/lib/leads'
 import { can } from '@/lib/permissions'
-import { formatPhone, phoneHref } from '@/lib/phone'
+import { phoneHref } from '@/lib/phone'
 import type { GiftFor, GiftOccasion, Voucher, VoucherPaymentMethod, VoucherPerson } from '@/lib/types'
 import {
   GIFT_FOR,
@@ -54,6 +52,7 @@ import {
 } from '@/lib/vouchers'
 import { GuestPicker, type PickedGuest } from '../stays/guest-picker'
 import { CancelVoucherDialog, EmailVoucherDialog, RedeemVoucherDialog } from './voucher-dialogs'
+import { NewPersonForm } from './new-person-form'
 import { VoucherStatusChip } from './voucher-badges'
 
 const NONE = 'none'
@@ -152,7 +151,7 @@ function Header({ voucher, canEdit }: { voucher: Voucher; canEdit: boolean }) {
         <GiftIcon className="size-5 text-amber-700 dark:text-amber-400" />
         <h1 className="font-heading text-2xl font-semibold tabular-nums">{voucher.code ?? 'Voucher to issue'}</h1>
         <VoucherStatusChip status={voucher.status} expired={voucher.expired} />
-        {voucher.lead && (
+        {voucher.lead ? (
           <span className="text-sm text-muted-foreground">
             From{' '}
             <Link to={`/leads/${voucher.lead.id}`} className="underline-offset-4 hover:underline">
@@ -160,6 +159,8 @@ function Header({ voucher, canEdit }: { voucher: Voucher; canEdit: boolean }) {
             </Link>
             {voucher.campaign && ` · ${voucher.campaign.name}`}
           </span>
+        ) : (
+          !voucher.campaign && <span className="text-sm text-muted-foreground">Added by hand</span>
         )}
       </div>
       <div className="flex flex-wrap gap-2">
@@ -423,71 +424,18 @@ function AddressEditor({ person, canEdit, needsAddress }: { person: VoucherPerso
 // A recipient who isn't in the CRM yet, added as a contact.
 function NewRecipientForm({ voucher, typed, onDone }: { voucher: Voucher; typed: string; onDone: () => void }) {
   const { update } = useVoucherMutations()
-  const [first, ...rest] = typed.includes('@') || /^[+\d]/.test(typed) ? [''] : typed.split(/\s+/)
-  const [firstName, setFirstName] = useState(first ?? '')
-  const [lastName, setLastName] = useState(rest.join(' '))
-  const [email, setEmail] = useState(typed.includes('@') ? typed : '')
-  const [phone, setPhone] = useState(/^[+\d][\d\s-]+$/.test(typed) ? typed : '')
-  const [phoneCountry, setPhoneCountry] = useState<string | null>('LK')
-  const [address, setAddress] = useState('')
-  const [error, setError] = useState<string | null>(null)
-
-  async function save(e: FormEvent) {
-    e.preventDefault()
-    setError(null)
-    if (!firstName.trim()) return setError('Enter the recipient’s first name')
-    if (!email.trim() && !phone.trim() && !address.trim()) {
-      return setError('Enter an email, a phone or a postal address, so the voucher can reach them')
-    }
-    if (phone.trim() && !formatPhone(phone, phoneCountry)) return setError('Enter a valid phone number')
-    try {
-      await update.mutateAsync({
-        id: voucher.id,
-        newRecipient: {
-          firstName: firstName.trim(),
-          lastName: lastName.trim() || null,
-          email: email.trim() || null,
-          phone: phone.trim() ? { value: phone.trim(), country: phoneCountry } : null,
-          address: address.trim() || null,
-        },
-      })
-      toast.success(`${firstName.trim()} added as a contact and the recipient`)
-      onDone()
-    } catch (err) {
-      setError(errorMessage(err))
-    }
-  }
-
   return (
-    <form onSubmit={save} className="grid gap-3 rounded-md border p-3">
-      <p className="flex items-center justify-between gap-2 text-sm font-medium">
-        New person
-        <Button type="button" variant="ghost" size="sm" className="h-6 px-1.5" onClick={onDone}>
-          <XIcon /> Find someone already here
-        </Button>
-      </p>
-      <FormError message={error} />
-      <div className="grid gap-3 sm:grid-cols-2">
-        <Field label="First name" htmlFor="r-first">
-          <Input id="r-first" value={firstName} onChange={(e) => setFirstName(e.target.value)} autoFocus maxLength={100} />
-        </Field>
-        <Field label="Last name" htmlFor="r-last">
-          <Input id="r-last" value={lastName} onChange={(e) => setLastName(e.target.value)} maxLength={100} />
-        </Field>
-      </div>
-      <Field label="Email" htmlFor="r-email">
-        <Input id="r-email" type="email" value={email} onChange={(e) => setEmail(e.target.value)} autoComplete="off" />
-      </Field>
-      <Field label="Phone" htmlFor="r-phone">
-        <PhoneInput id="r-phone" country={phoneCountry} onCountryChange={setPhoneCountry} number={phone} onNumberChange={setPhone} />
-      </Field>
-      <Field label="Postal address" htmlFor="r-address" hint="To post the voucher. Saved on their profile.">
-        <Textarea id="r-address" rows={3} value={address} onChange={(e) => setAddress(e.target.value)} maxLength={500} />
-      </Field>
-      <Button type="submit" className="w-fit" disabled={update.isPending}>
-        {update.isPending ? 'Adding…' : 'Add recipient'}
-      </Button>
-    </form>
+    <NewPersonForm
+      typed={typed}
+      submitLabel="Add recipient"
+      pending={update.isPending}
+      onCancel={onDone}
+      onSubmit={async (person) => {
+        await update.mutateAsync({ id: voucher.id, newRecipient: person })
+        toast.success(`${person.firstName} added as a contact and the recipient`)
+        onDone()
+      }}
+    />
   )
 }
 
@@ -555,9 +503,12 @@ function EnquiryCard({ voucher, editable }: { voucher: Voucher; editable: boolea
               <Muted>Not said</Muted>
             )}
           </Detail>
-          <Detail label="Had in mind">
-            {voucher.intendedValue != null ? voucherAmount(voucher.intendedValue, voucher.currency) : <Muted>Not said</Muted>}
-          </Detail>
+          {/* what the form asked; a voucher added by hand has no answer to show */}
+          {(voucher.intendedValue != null || voucher.campaign) && (
+            <Detail label="Had in mind">
+              {voucher.intendedValue != null ? voucherAmount(voucher.intendedValue, voucher.currency) : <Muted>Not said</Muted>}
+            </Detail>
+          )}
         </dl>
       </CardContent>
     </Card>
