@@ -44,6 +44,8 @@ import { StaffUsersPage } from '@/pages/settings/staff-users'
 import { TagsPage } from '@/pages/settings/tags'
 import { StaysPage } from '@/pages/stays/stays-list'
 import { SignInPage } from '@/pages/sign-in'
+import { VoucherPage } from '@/pages/vouchers/voucher-page'
+import { VouchersPage } from '@/pages/vouchers/vouchers-list'
 
 // The imports read spreadsheets with SheetJS, which is large, so they load
 // only when someone opens Import bookings, Upload responses or Import contacts.
@@ -237,6 +239,18 @@ const router = createBrowserRouter([
         children: [
           { index: true, element: <CampaignsPage /> },
           { path: ':id', element: <CampaignPage /> },
+        ],
+      },
+      {
+        path: 'vouchers',
+        element: (
+          <RequireAccess area="vouchers">
+            <Outlet />
+          </RequireAccess>
+        ),
+        children: [
+          { index: true, element: <VouchersPage /> },
+          { path: ':id', element: <VoucherPage /> },
         ],
       },
       // Campaigns were in Marketing until November 2026

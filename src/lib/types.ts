@@ -93,6 +93,10 @@ export interface Tag {
 }
 
 // ---------- campaigns ----------
+// Which public form a campaign has: the enquiry form, or the gift voucher
+// form, whose leads each start a draft voucher.
+export type CampaignFormKind = 'enquiry' | 'voucher'
+
 // Marketing → Campaigns. Each has a public form at `link`; every form sent
 // becomes a lead for the owner.
 export interface Campaign {
@@ -101,6 +105,7 @@ export interface Campaign {
   slug: string // the form's address; made from the name once, kept on rename, can be changed by hand
   link: string
   isActive: boolean // false = closed: the form says the campaign has ended
+  formKind?: CampaignFormKind // missing from an older API: 'enquiry'
   mailchimpCampaignId: string | null // its email in Mailchimp, whose report the campaign page shows
   notificationEmails: string[] // each receives a separate email when the campaign form is sent
   owner: { id: number; name: string; isActive: boolean } // isActive false = they've left
@@ -272,6 +277,7 @@ export interface Guest {
   companyName: string | null
   designation: string | null // job title
   vipReason: string | null
+  address: string | null // postal address, several lines
   status: 'active' | 'do_not_contact'
   // how they came to be in the CRM, and from which import or campaign
   addedVia: AddedVia
@@ -791,7 +797,10 @@ export interface LeadCard {
   id: number
   status: LeadStatus
   source: LeadSource
-  campaign: { id: number; name: string } | null // with source 'campaign': its form, or picked by staff
+  // with source 'campaign': its form, or picked by staff
+  campaign: { id: number; name: string; formKind?: CampaignFormKind } | null
+  // gift vouchers started on the lead (missing from an older API)
+  vouchers?: { id: number; status: VoucherStatus; code: string | null }[]
   contactId: number
   firstName: string | null
   lastName: string | null
@@ -1278,4 +1287,103 @@ export interface ContactImportResults {
   fileName: string
   mapping: Record<string, string>
   results: (ContactImportResultRow & { values: Record<string, string> })[]
+}
+
+// ---------- gift vouchers ----------
+export type VoucherStatus = 'draft' | 'issued' | 'redeemed' | 'cancelled'
+export type GiftFor = 'partner' | 'family' | 'friend' | 'colleague' | 'client' | 'myself' | 'other'
+export type GiftOccasion =
+  | 'birthday'
+  | 'anniversary'
+  | 'wedding'
+  | 'festive'
+  | 'thank_you'
+  | 'congratulations'
+  | 'just_because'
+  | 'other'
+export type VoucherPaymentMethod = 'bank_transfer' | 'card' | 'cash' | 'online' | 'other'
+export type VoucherShow = 'to_issue' | 'issued' | 'redeemed' | 'cancelled' | 'all'
+
+export interface VoucherRow {
+  id: number
+  status: VoucherStatus
+  code: string | null
+  amount: number | null
+  intendedValue: number | null // what the form said
+  currency: string
+  validUntil: string | null
+  issuedAt: string | null
+  redeemedOn: string | null
+  createdAt: string
+  leadId: number | null
+  campaign: { id: number; name: string } | null
+  purchaser: { id: number; name: string | null }
+  recipient: { id: number; name: string | null } | null
+}
+
+export interface VoucherList {
+  rows: VoucherRow[]
+  total: number
+  page: number
+  pageSize: number
+  today: string
+  counts: Record<VoucherShow, number>
+}
+
+export interface VoucherPerson {
+  id: number
+  firstName: string | null
+  lastName: string | null
+  email: string | null // primary
+  emailStatus: string | null
+  phone: string | null
+  address: string | null
+  deleted: boolean
+}
+
+export interface Voucher {
+  id: number
+  status: VoucherStatus
+  code: string | null
+  leadId: number | null
+  lead: { id: number; status: LeadStatus } | null
+  campaign: { id: number; name: string } | null
+  purchaser: VoucherPerson
+  recipient: VoucherPerson | null
+  giftFor: GiftFor | null
+  occasion: GiftOccasion | null
+  intendedValue: number | null
+  amount: number | null
+  currency: string
+  validUntil: string | null
+  message: string | null
+  paymentMethod: VoucherPaymentMethod | null
+  paymentReference: string | null
+  issuedAt: string | null
+  issuedBy: string | null
+  redeemedOn: string | null
+  redeemedPlace: string | null
+  redeemedNote: string | null
+  redeemedBy: string | null
+  cancelledAt: string | null
+  cancelledBy: string | null
+  cancelReason: string | null
+  emails: { role: 'purchaser' | 'recipient'; email: string; at: string; by: string | null }[]
+  created: LastUpdated
+  lastUpdated: LastUpdated
+  today: string
+  expired: boolean // issued, and past its date
+  missing: string[] // what Generate still needs, for a draft
+  emailReady: boolean // the server can send email
+}
+
+// the lead's vouchers, for its page
+export interface LeadVoucher {
+  id: number
+  status: VoucherStatus
+  code: string | null
+  amount: number | null
+  currency: string
+  validUntil: string | null
+  recipientName: string | null
 }

@@ -14,6 +14,7 @@ import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select'
 import { Separator } from '@/components/ui/separator'
+import { Textarea } from '@/components/ui/textarea'
 import { useGuestMutations } from '@/hooks/use-guests'
 import { useCompanyOptions } from '@/hooks/use-reference-data'
 import { errorMessage } from '@/lib/api'
@@ -35,6 +36,7 @@ const schema = z.object({
   designation: z.string().trim(),
   companyId: z.string(),
   vipReason: z.string().trim(),
+  address: z.string().trim().max(500, 'Keep the address to 500 characters or fewer'),
   // only when adding
   email: z.string().trim().pipe(z.union([z.literal(''), z.email('Enter a valid email')])),
   emailShared: z.boolean(),
@@ -111,6 +113,7 @@ function GuestForm({ guest, onClose }: { guest?: Guest; onClose: () => void }) {
       designation: guest?.designation ?? '',
       companyId: guest?.companyId ? String(guest.companyId) : NO_COMPANY,
       vipReason: guest?.vipReason ?? '',
+      address: guest?.address ?? '',
       email: '',
       emailShared: false,
       phoneNumber: '',
@@ -135,6 +138,7 @@ function GuestForm({ guest, onClose }: { guest?: Guest; onClose: () => void }) {
       designation: values.designation || null,
       companyId: values.companyId === NO_COMPANY ? null : Number(values.companyId),
       vipReason: values.vipReason || null,
+      address: values.address || null,
     }
     try {
       if (guest) {
@@ -263,6 +267,14 @@ function GuestForm({ guest, onClose }: { guest?: Guest; onClose: () => void }) {
         </div>
         <Field label="VIP reason" htmlFor="vipReason" hint="Fill in to tag them as VIP, e.g. Commercial Director, Condé Nast.">
           <Input id="vipReason" {...register('vipReason')} />
+        </Field>
+        <Field
+          label="Postal address"
+          htmlFor="address"
+          error={errors.address?.message}
+          hint="As it goes on an envelope, e.g. for posting a gift voucher."
+        >
+          <Textarea id="address" rows={3} {...register('address')} />
         </Field>
 
         {isNew && (

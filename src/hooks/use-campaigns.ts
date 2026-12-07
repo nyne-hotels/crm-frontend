@@ -2,6 +2,7 @@ import { keepPreviousData, useMutation, useQuery, useQueryClient } from '@tansta
 import { api, ApiError, queryString } from '@/lib/api'
 import type {
   Campaign,
+  CampaignFormKind,
   CampaignPeople,
   CampaignReport,
   CampaignResults,
@@ -133,6 +134,7 @@ export type CampaignChanges = {
   isActive?: boolean
   mailchimpCampaignId?: string | null
   notificationEmails?: string[]
+  formKind?: CampaignFormKind
 }
 
 export function useCampaignMutations() {
@@ -143,7 +145,8 @@ export function useCampaignMutations() {
   }
   return {
     create: useMutation({
-      mutationFn: (input: { name: string; ownerId: number }) => api<Campaign>('/campaigns', { method: 'POST', body: input }),
+      mutationFn: (input: { name: string; ownerId: number; formKind: CampaignFormKind }) =>
+        api<Campaign>('/campaigns', { method: 'POST', body: input }),
       onSuccess,
     }),
     update: useMutation({

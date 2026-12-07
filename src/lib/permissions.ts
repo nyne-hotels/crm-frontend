@@ -12,6 +12,7 @@ export type Area =
   | 'employees' // the employee list and what guests said about named employees
   | 'marketingExport'
   | 'campaigns' // campaigns and their public forms
+  | 'vouchers' // gift vouchers: issuing, emailing, redeeming, cancelling
   | 'mergeGuests'
   | 'settings'
 

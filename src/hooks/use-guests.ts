@@ -95,6 +95,7 @@ export interface GuestInput {
   designation: string | null
   vipReason: string | null
   companyId?: number | null // the travel agent or company they work for
+  address?: string | null // postal address, several lines
 }
 
 export interface NewGuestInput extends GuestInput {

@@ -6,10 +6,10 @@ import { Card, CardAction, CardContent, CardHeader, CardTitle } from '@/componen
 import { Skeleton } from '@/components/ui/skeleton'
 import { useGuestInteractions, useGuestLeads } from '@/hooks/use-leads'
 import { formatDate } from '@/lib/format'
-import { LOST_REASON_LABELS, requestedDates } from '@/lib/leads'
+import { isVoucherLead, LOST_REASON_LABELS, requestedDates } from '@/lib/leads'
 import type { LeadCard } from '@/lib/types'
 import type { PickedGuest } from '../stays/guest-picker'
-import { FollowUpDate, LeadStatusChip, SourceIcon } from './lead-badges'
+import { FollowUpDate, LeadStatusChip, SourceIcon, VoucherTag } from './lead-badges'
 import { LogInteractionDialog } from './log-interaction-dialog'
 import { NewLeadDialog } from './new-lead-dialog'
 import { Timeline } from './timeline'
@@ -90,6 +90,7 @@ function LeadLine({ lead, today }: { lead: LeadCard; today: string }) {
           <span className="flex flex-wrap items-center gap-x-2 text-xs text-muted-foreground">
             <span>Enquired {formatDate(lead.createdAt)}</span>
             {lead.campaign && <span>· {lead.campaign.name}</span>}
+            {isVoucherLead(lead) && <VoucherTag />}
             {lead.owner && <span>· {lead.owner.name}</span>}
             {lead.status === 'lost' && lead.lostReason && <span>· {LOST_REASON_LABELS[lead.lostReason]}</span>}
             {lead.status === 'booked' && !lead.stay && <span className="font-medium text-amber-700 dark:text-amber-400">· Stay to link</span>}

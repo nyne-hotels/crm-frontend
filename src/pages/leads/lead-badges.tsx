@@ -1,4 +1,4 @@
-import { AlarmClockIcon } from 'lucide-react'
+import { AlarmClockIcon, GiftIcon } from 'lucide-react'
 import { Badge } from '@/components/ui/badge'
 import { formatDate } from '@/lib/format'
 import {
@@ -64,6 +64,19 @@ export function FollowUpDate({
       <AlarmClockIcon className="size-3.5" aria-hidden />
       {state === 'today' ? 'Today' : formatDate(followUpOn)}
       {state === 'overdue' && <span className="sr-only">(overdue)</span>}
+    </span>
+  )
+}
+
+export function VoucherTag({ className }: { className?: string }) {
+  return (
+    <span
+      className={cn(
+        'inline-flex shrink-0 items-center gap-1 rounded-full bg-amber-100 px-1.5 py-0.5 text-[11px] leading-none font-medium text-amber-900 dark:bg-amber-950 dark:text-amber-200',
+        className,
+      )}
+    >
+      <GiftIcon className="size-3" aria-hidden /> Voucher
     </span>
   )
 }

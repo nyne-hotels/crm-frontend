@@ -4,6 +4,7 @@ import {
   ChevronDownIcon,
   CircleXIcon,
   EllipsisIcon,
+  GiftIcon,
   LinkIcon,
   MailIcon,
   MessageCircleIcon,
@@ -30,6 +31,7 @@ import {
 import { Skeleton } from '@/components/ui/skeleton'
 import { Textarea } from '@/components/ui/textarea'
 import { useLead, useLeadMutations, useLeadTimeline } from '@/hooks/use-leads'
+import { useStartVoucher } from '@/hooks/use-vouchers'
 import { useMe } from '@/hooks/use-me'
 import { useStayPanel } from '@/hooks/use-stay-panel'
 import { ApiError, errorMessage } from '@/lib/api'
@@ -37,6 +39,7 @@ import { formatDate, fullName } from '@/lib/format'
 import {
   canMoveLead,
   isOpen,
+  isVoucherLead,
   LEAD_STATUS_LABELS,
   LEAD_STATUSES,
   LOST_REASON_LABELS,
@@ -55,7 +58,8 @@ import { StageChip } from '../guests/guest-badges'
 import { StayStatusChip } from '../stays/stay-badges'
 import { StayDetailSheet } from '../stays/stay-detail-sheet'
 import { EditLeadDialog, LinkStayDialog } from './edit-lead-dialog'
-import { FollowUpDate, LeadStatusChip, SourceIcon } from './lead-badges'
+import { LeadVoucherCard } from '../vouchers/lead-voucher-card'
+import { FollowUpDate, LeadStatusChip, SourceIcon, VoucherTag } from './lead-badges'
 import { LeadStatusDialog } from './lead-status-dialog'
 import { LogInteractionDialog } from './log-interaction-dialog'
 import { Timeline } from './timeline'
@@ -104,6 +108,7 @@ function LeadDetail({ id }: { id: number }) {
       <div className="grid items-start gap-6 lg:grid-cols-3">
         <div className="grid gap-6">
           <PersonCard lead={lead} />
+          {isVoucherLead(lead) && <LeadVoucherCard lead={lead} canEdit={can(me?.permissions, 'vouchers', 'edit')} />}
           <RequestCard lead={lead} />
         </div>
         <TimelineCard lead={lead} canEdit={canEdit} />
@@ -130,6 +135,9 @@ function Header({ lead, canEdit }: { lead: Lead; canEdit: boolean }) {
   const [deleting, setDeleting] = useState(false)
   const name = fullName(lead.person) || lead.person.email || lead.person.phone || `Lead #${lead.id}`
   const moves = LEAD_STATUSES.filter((s) => canMoveLead(lead.status, s))
+  const { data: me } = useMe()
+  const canEditVouchers = can(me?.permissions, 'vouchers', 'edit')
+  const startVoucher = useStartVoucher(lead.id)
 
   async function move(to: LeadStatus) {
     if (needsDetails(lead, to)) return setMoving(to)
@@ -146,6 +154,7 @@ function Header({ lead, canEdit }: { lead: Lead; canEdit: boolean }) {
       <div className="flex flex-wrap items-center gap-2">
         <h1 className="font-heading text-2xl font-semibold wrap-break-word">{name}</h1>
         <LeadStatusChip status={lead.status} />
+        {isVoucherLead(lead) && <VoucherTag />}
         <span className="inline-flex items-center gap-1 text-sm text-muted-foreground">
           <SourceIcon source={lead.source} /> {SOURCE_LABELS[lead.source]}
           {lead.campaign && (
@@ -204,6 +213,11 @@ function Header({ lead, canEdit }: { lead: Lead; canEdit: boolean }) {
                 <PencilIcon /> Edit lead
               </DropdownMenuItem>
               <DropdownMenuItem onSelect={() => setLogging('meeting')}>Log meeting, visit or DM</DropdownMenuItem>
+              {!isVoucherLead(lead) && canEditVouchers && (
+                <DropdownMenuItem onSelect={startVoucher.run}>
+                  <GiftIcon /> Start a gift voucher
+                </DropdownMenuItem>
+              )}
               <DropdownMenuSeparator />
               <DropdownMenuItem variant="destructive" onSelect={() => setDeleting(true)}>
                 Delete lead

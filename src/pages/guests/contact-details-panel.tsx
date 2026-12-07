@@ -103,6 +103,16 @@ export function ContactDetailsPanel({ guest, canEdit }: { guest: Guest; canEdit:
       <CardContent className="grid gap-4">
         {section('email', guest.emails)}
         {section('phone', guest.phones)}
+        <section className="grid gap-1">
+          <h3 className="text-xs font-medium tracking-wide text-muted-foreground uppercase">Postal address</h3>
+          {guest.address ? (
+            <p className="py-1 text-sm whitespace-pre-line">{guest.address}</p>
+          ) : (
+            <p className="py-1 text-sm text-muted-foreground">
+              No address on file.{canEdit && ' Add one with Edit on the profile.'}
+            </p>
+          )}
+        </section>
       </CardContent>
 
       <ContactMethodDialog guest={guest} target={target} onOpenChange={(open) => !open && setTarget(null)} />

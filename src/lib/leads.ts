@@ -1,3 +1,4 @@
+import type { LeadCard } from './types'
 import {
   BuildingIcon,
   CalendarCheckIcon,
@@ -202,3 +203,8 @@ export function requestedDates(checkIn: string | null, checkOut: string | null) 
   if (checkOut) return `Until ${formatDate(checkOut)}`
   return ''
 }
+
+// A gift voucher lead: from a voucher campaign's form (or picked by staff),
+// or with a voucher started on it.
+export const isVoucherLead = (lead: Pick<LeadCard, 'campaign' | 'vouchers'>) =>
+  lead.campaign?.formKind === 'voucher' || !!lead.vouchers?.length

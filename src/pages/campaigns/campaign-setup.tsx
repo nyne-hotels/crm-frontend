@@ -9,8 +9,41 @@ import { Switch } from '@/components/ui/switch'
 import { useCampaignMutations, type CampaignChanges } from '@/hooks/use-campaigns'
 import { errorMessage } from '@/lib/api'
 import { formatDate, fullName } from '@/lib/format'
-import type { Campaign, EmailSummary, StaffOption } from '@/lib/types'
+import type { Campaign, CampaignFormKind, EmailSummary, StaffOption } from '@/lib/types'
 import { LinkMailchimpDialog } from './link-mailchimp-dialog'
+
+const FORM_KIND_LABELS: Record<CampaignFormKind, string> = {
+  enquiry: 'Enquiry form',
+  voucher: 'Gift voucher form',
+}
+
+// Which public form the campaign has.
+export function FormKindSelect({
+  value,
+  onChange,
+  id,
+  className,
+}: {
+  value: CampaignFormKind
+  onChange: (value: CampaignFormKind) => void
+  id?: string
+  className?: string
+}) {
+  return (
+    <Select value={value} onValueChange={(v) => onChange(v as CampaignFormKind)}>
+      <SelectTrigger id={id} className={className} aria-label="The campaign's form">
+        <SelectValue />
+      </SelectTrigger>
+      <SelectContent>
+        {(Object.keys(FORM_KIND_LABELS) as CampaignFormKind[]).map((kind) => (
+          <SelectItem key={kind} value={kind}>
+            {FORM_KIND_LABELS[kind]}
+          </SelectItem>
+        ))}
+      </SelectContent>
+    </Select>
+  )
+}
 
 // Who can be given a campaign's leads: active admin and management users.
 export function OwnerSelect({
@@ -279,7 +312,33 @@ export function CampaignSetup({
         )}
       </SetupRow>
 
-      <SetupRow label="Enquiry form">
+      <SetupRow label="Form">
+        <div className="grid gap-1">
+          {canEdit ? (
+            <FormKindSelect
+              value={campaign.formKind ?? 'enquiry'}
+              onChange={(formKind) =>
+                save(
+                  { formKind },
+                  formKind === 'voucher'
+                    ? 'The link now opens the gift voucher form'
+                    : 'The link now opens the enquiry form',
+                )
+              }
+              className="h-8 w-52"
+            />
+          ) : (
+            <span className="text-sm">{FORM_KIND_LABELS[campaign.formKind ?? 'enquiry']}</span>
+          )}
+          {campaign.formKind === 'voucher' && (
+            <p className="text-xs text-muted-foreground">
+              Asks for a name, phone and the gift in mind. Each new lead starts a voucher to issue in Vouchers.
+            </p>
+          )}
+        </div>
+      </SetupRow>
+
+      <SetupRow label="Form link">
         {editingLink ? (
           <form onSubmit={changeLink} className="grid gap-1">
             <div className="flex min-w-0 items-center gap-1">

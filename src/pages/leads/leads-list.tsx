@@ -11,6 +11,7 @@ import { formatCount, formatDate, fullName, plural } from '@/lib/format'
 import {
   FOLLOW_UP_FILTER_LABELS,
   FOLLOW_UP_FILTERS,
+  isVoucherLead,
   LEAD_STATUS_LABELS,
   LEAD_STATUSES,
   LOST_REASON_LABELS,
@@ -21,7 +22,7 @@ import {
 } from '@/lib/leads'
 import { partyLabel } from '@/lib/stays'
 import { cn } from '@/lib/utils'
-import { FollowUpDate, LeadStatusChip, SourceIcon } from './lead-badges'
+import { FollowUpDate, LeadStatusChip, SourceIcon, VoucherTag } from './lead-badges'
 import { LeadFilterBar } from './lead-filter-bar'
 
 const ANY = 'any'
@@ -140,6 +141,7 @@ export function LeadsListPage() {
                       <SourceIcon source={lead.source} /> {SOURCE_LABELS[lead.source]}
                     </span>
                     {lead.campaign && <div className="mt-0.5 max-w-40 truncate text-xs text-muted-foreground">{lead.campaign.name}</div>}
+                    {isVoucherLead(lead) && <VoucherTag className="mt-1" />}
                   </TableCell>
                   <TableCell className="whitespace-nowrap">{lead.hotel ?? <span className="text-muted-foreground">Not decided</span>}</TableCell>
                   <TableCell className="whitespace-nowrap tabular-nums">{requestedDates(lead.checkIn, lead.checkOut)}</TableCell>

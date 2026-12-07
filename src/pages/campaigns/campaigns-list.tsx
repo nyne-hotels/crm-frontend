@@ -1,4 +1,4 @@
-import { ChevronRightIcon, PlusIcon } from 'lucide-react'
+import { ChevronRightIcon, GiftIcon, PlusIcon } from 'lucide-react'
 import { useState, type FormEvent } from 'react'
 import { Link, useNavigate, useSearchParams } from 'react-router'
 import { toast } from 'sonner'
@@ -10,9 +10,9 @@ import { useMe } from '@/hooks/use-me'
 import { errorMessage } from '@/lib/api'
 import { formatCount, formatDate, plural } from '@/lib/format'
 import { can } from '@/lib/permissions'
-import type { Campaign, EmailSummary } from '@/lib/types'
+import type { Campaign, CampaignFormKind, EmailSummary } from '@/lib/types'
 import { cn } from '@/lib/utils'
-import { OwnerSelect } from './campaign-setup'
+import { FormKindSelect, OwnerSelect } from './campaign-setup'
 import { MailchimpProblem } from './mailchimp-problem'
 
 const SHOW_TABS = ['active', 'archived'] as const
@@ -45,6 +45,11 @@ function CampaignRow({ campaign, email, loadingEmail }: { campaign: Campaign; em
         <div className="min-w-0 flex-1 basis-60">
           <div className="flex items-center gap-2">
             <span className="truncate font-medium">{campaign.name}</span>
+            {campaign.formKind === 'voucher' && (
+              <span className="inline-flex shrink-0 items-center gap-1 rounded-full bg-amber-100 px-2 py-0.5 text-xs font-medium text-amber-900 dark:bg-amber-950 dark:text-amber-200">
+                <GiftIcon className="size-3" /> Gift vouchers
+              </span>
+            )}
             {!campaign.isActive && <span className="shrink-0 text-xs">(archived)</span>}
           </div>
           <p className="truncate text-sm text-muted-foreground">
@@ -88,6 +93,7 @@ export function CampaignsPage() {
   const [newName, setNewName] = useState('')
   // the signed-in person when they can own leads, otherwise chosen
   const [ownerId, setOwnerId] = useState<string>('')
+  const [formKind, setFormKind] = useState<CampaignFormKind>('enquiry')
   // Active or Archived (closed) campaigns, kept in the URL so a refresh stays on the tab
   const [params, setParams] = useSearchParams()
   const show: Show = params.get('show') === 'archived' ? 'archived' : 'active'
@@ -108,8 +114,9 @@ export function CampaignsPage() {
     if (!name) return
     if (!owner) return toast.error("Choose who gets the campaign's leads")
     try {
-      const created = await create.mutateAsync({ name, ownerId: Number(owner) })
+      const created = await create.mutateAsync({ name, ownerId: Number(owner), formKind })
       setNewName('')
+      setFormKind('enquiry')
       toast.success(`${name} added. Link its Mailchimp email to see how it does.`)
       navigate(`/campaigns/${created.id}`)
     } catch (err) {
@@ -135,7 +142,8 @@ export function CampaignsPage() {
       <p className="max-w-3xl text-sm text-muted-foreground">
         Each campaign is a Mailchimp email and its enquiry form. Open one to see how the email did (opens, clicks,
         links) and the leads its form brought in. Each form sent becomes a lead for the campaign's owner, due for
-        follow-up that day. Switching a campaign off archives it and stops its form.
+        follow-up that day. A gift voucher campaign's form asks about a voucher instead, and each of its leads
+        starts a voucher to issue in Vouchers. Switching a campaign off archives it and stops its form.
       </p>
       {canEdit && (
         <form onSubmit={add} className="flex max-w-3xl flex-wrap gap-2">
@@ -147,6 +155,7 @@ export function CampaignsPage() {
             aria-label="New campaign"
             className="min-w-48 flex-1"
           />
+          <FormKindSelect value={formKind} onChange={setFormKind} className="w-48" />
           <OwnerSelect value={owner} onChange={setOwnerId} owners={owners} className="w-48" />
           <Button type="submit" disabled={!newName.trim() || create.isPending}>
             <PlusIcon /> Add

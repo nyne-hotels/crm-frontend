@@ -21,12 +21,12 @@ import { useMe } from '@/hooks/use-me'
 import { errorMessage } from '@/lib/api'
 import { pickParams } from '@/lib/filters'
 import { formatCount, formatDate, fullName } from '@/lib/format'
-import { canMoveLead, LEAD_STATUS_LABELS, LEAD_STATUSES, needsDetails, requestedDates, type LeadStatus } from '@/lib/leads'
+import { canMoveLead, isVoucherLead, LEAD_STATUS_LABELS, LEAD_STATUSES, needsDetails, requestedDates, type LeadStatus } from '@/lib/leads'
 import { can } from '@/lib/permissions'
 import { didNotHappen, STAY_STATUS_LABELS } from '@/lib/stays'
 import type { LeadCard } from '@/lib/types'
 import { cn } from '@/lib/utils'
-import { FollowUpDate, SourceIcon } from './lead-badges'
+import { FollowUpDate, SourceIcon, VoucherTag } from './lead-badges'
 import { LeadFilterBar } from './lead-filter-bar'
 import { LeadStatusDialog } from './lead-status-dialog'
 
@@ -191,7 +191,12 @@ function CardBody({ lead, today, lifted }: { lead: LeadCard; today: string; lift
           {[lead.hotel ?? 'Hotel not decided', dates].filter(Boolean).join(' · ')}
         </p>
       )}
-      {lead.campaign && <p className="truncate text-xs text-muted-foreground">{lead.campaign.name}</p>}
+      {(lead.campaign || isVoucherLead(lead)) && (
+        <p className="flex min-w-0 items-center gap-1.5 text-xs text-muted-foreground">
+          {isVoucherLead(lead) && <VoucherTag />}
+          {lead.campaign && <span className="truncate">{lead.campaign.name}</span>}
+        </p>
+      )}
       {lead.status === 'booked' && (
         <p className="flex items-center gap-1 text-xs text-muted-foreground">
           {lead.stay ? (

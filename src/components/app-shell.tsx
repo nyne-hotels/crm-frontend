@@ -4,6 +4,7 @@ import {
   Building2Icon,
   ChartColumnIcon,
   ChevronDownIcon,
+  GiftIcon,
   KeyRoundIcon,
   LayoutDashboardIcon,
   LogOutIcon,
@@ -53,6 +54,7 @@ const NAV: NavItem[] = [
   { label: 'Marketing', to: '/marketing', icon: MegaphoneIcon, area: 'marketingExport', built: true }, // Module 5
   { label: 'Campaigns', to: '/campaigns', icon: SendIcon, area: 'campaigns', built: true },
   { label: 'Leads', to: '/leads', icon: TargetIcon, area: 'leads', built: true }, // Module 7
+  { label: 'Vouchers', to: '/vouchers', icon: GiftIcon, area: 'vouchers', built: true }, // gift vouchers
   { label: 'Companies', to: '/companies', icon: Building2Icon, area: 'leads', built: true }, // Module 7: travel agents
   { label: 'Feedback', to: '/feedback', icon: MessageSquareHeartIcon, area: 'feedback', built: true }, // Module 8
   { label: 'Reports', to: '/reports', icon: ChartColumnIcon, built: false },
