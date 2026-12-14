@@ -614,6 +614,42 @@ export interface AudienceStatus {
   toCheck: { id: number; firstName: string | null; lastName: string | null; givenAt: string | null }[] // opted in again after unsubscribing
 }
 
+// Marketing → Email list: the list pushed to the Mailchimp audience by itself
+// (backend/src/mailchimp/mailchimp-push.service.ts)
+export interface PushStatus {
+  enabled: boolean // MAILCHIMP_PUSH=on on this server
+  configured: boolean // a Mailchimp key is set
+  running: boolean
+  audience: { id: string; name: string | null } | null
+  lastPushedAt: string | null
+  lastError: string | null // a MailchimpProblem code, when the last run failed
+  waiting: number | null // changes not sent yet (null while a run is going)
+  totals: {
+    subscribed: number // on the list and subscribed there
+    offInMailchimp: number // on the list, but unsubscribed or cleaned in Mailchimp
+    failed: number // Mailchimp refused them
+    unsubscribed: number // opted out in the CRM, so unsubscribed there
+    archived: number // off the list for another reason, so archived there
+  } | null
+  failures: {
+    email: string
+    contactId: number | null
+    firstName: string | null
+    lastName: string | null
+    error: string
+    at: string
+  }[]
+}
+
+export interface PushOutcome {
+  subscribed: number
+  updated: number
+  unsubscribed: number
+  archived: number
+  checked: number
+  failed: number
+}
+
 // ---------- duplicates and merging (Module 6) ----------
 export interface DuplicateSide {
   id: number

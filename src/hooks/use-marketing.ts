@@ -1,9 +1,9 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { api, queryString } from '@/lib/api'
 import { including, is, missing, neverStayed, set, type Clash } from '@/lib/filter-clashes'
-import type { AudienceStatus, EmailList, EmailListExport, ExportHistoryRow } from '@/lib/types'
+import type { AudienceStatus, EmailList, EmailListExport, ExportHistoryRow, PushOutcome, PushStatus } from '@/lib/types'
 
-// Marketing → Email list and Upload unsubscribes or bounces (Module 5).
+// Marketing → Email list (and its push to Mailchimp), and Unsubscribes & bounces.
 export const MARKETING = ['marketing']
 const EMAIL_LIST = [...MARKETING, 'email-list']
 const EXPORTS = [...MARKETING, 'exports']
@@ -105,5 +105,25 @@ export function useCheckAudience() {
       queryClient.invalidateQueries({ queryKey: ['consent'] })
       queryClient.invalidateQueries({ queryKey: ['guests'] })
     },
+  })
+}
+
+// ---------- Marketing → Email list, pushed to Mailchimp by itself ----------
+const PUSH = [...AUDIENCE, 'push']
+
+export const usePushStatus = () =>
+  useQuery({
+    queryKey: PUSH,
+    queryFn: () => api<PushStatus>('/marketing/mailchimp/push'),
+    refetchInterval: (query) => (query.state.data?.running ? 5_000 : 60_000),
+  })
+
+// Sync now: sends what's waiting at once
+export function usePushNow() {
+  const queryClient = useQueryClient()
+  return useMutation({
+    mutationFn: () => api<{ outcome: PushOutcome; status: PushStatus }>('/marketing/mailchimp/push', { method: 'POST' }),
+    onSuccess: ({ status }) => queryClient.setQueryData(PUSH, status),
+    onError: () => queryClient.invalidateQueries({ queryKey: PUSH }),
   })
 }

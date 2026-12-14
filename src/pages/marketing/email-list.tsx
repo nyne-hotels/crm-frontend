@@ -41,6 +41,7 @@ import { MONTHS } from '@/lib/knowledge'
 import { can } from '@/lib/permissions'
 import { cn } from '@/lib/utils'
 import { StageChip } from '../guests/guest-badges'
+import { MailchimpPushPanel } from './mailchimp-push'
 
 const FILTER_KEYS = ['market', 'country', 'hotel', 'stage', 'from', 'to', 'tag', ...EMAIL_LIST_MORE_FILTERS] as const
 
@@ -61,7 +62,8 @@ function readFilter(params: URLSearchParams): EmailListFilter & { page: number }
 
 // Marketing → Email list: everyone who may receive marketing email right
 // now (opted in, not do not contact, a personal email that hasn't bounced).
-// Narrow it, check the count, export it for the email tool.
+// It's kept in step with the Mailchimp audience by itself (MailchimpPushPanel);
+// narrow it, check the count, or export it.
 export function EmailListPage() {
   const { data: me } = useMe()
   const navigate = useNavigate()
@@ -111,6 +113,8 @@ export function EmailListPage() {
           </Button>
         )}
       </div>
+
+      <MailchimpPushPanel />
 
       <div className="flex flex-wrap items-center gap-2">
         <MultiSelect
