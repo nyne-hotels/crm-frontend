@@ -68,6 +68,7 @@ function VoucherDetail({ id }: { id: number }) {
   const { data: voucher, isPending, error } = useVoucher(id)
   const canEdit = can(me?.permissions, 'vouchers', 'edit')
   const canEditGuests = can(me?.permissions, 'guests', 'edit')
+  const canRedeem = can(me?.permissions, 'redeemVouchers', 'edit') // admin only
   const canCancel = can(me?.permissions, 'cancelVouchers', 'edit') // admin only
 
   if (isPending) {
@@ -100,7 +101,7 @@ function VoucherDetail({ id }: { id: number }) {
       <Link to="/vouchers" className="flex w-fit items-center gap-1 text-sm text-muted-foreground hover:text-foreground">
         <ArrowLeftIcon className="size-4" /> Vouchers
       </Link>
-      <Header voucher={voucher} canEdit={canEdit} canCancel={canCancel} />
+      <Header voucher={voucher} canEdit={canEdit} canRedeem={canRedeem} canCancel={canCancel} />
       <div className="grid items-start gap-6 lg:grid-cols-2">
         <div className="grid gap-6">
           <PersonCard voucher={voucher} role="recipient" editable={draft} canEditGuests={canEditGuests} />
@@ -137,7 +138,17 @@ function printPdf(id: number) {
   document.body.appendChild(frame)
 }
 
-function Header({ voucher, canEdit, canCancel }: { voucher: Voucher; canEdit: boolean; canCancel: boolean }) {
+function Header({
+  voucher,
+  canEdit,
+  canRedeem,
+  canCancel,
+}: {
+  voucher: Voucher
+  canEdit: boolean
+  canRedeem: boolean
+  canCancel: boolean
+}) {
   const { undoRedeem } = useVoucherMutations()
   const [emailing, setEmailing] = useState(false)
   const [redeeming, setRedeeming] = useState(false)
@@ -178,14 +189,14 @@ function Header({ voucher, canEdit, canCancel }: { voucher: Voucher; canEdit: bo
           </>
         )}
         {issued && canEdit && (
-          <>
-            <Button size="sm" variant="outline" onClick={() => setEmailing(true)}>
-              <MailIcon /> Email
-            </Button>
-            <Button size="sm" variant="outline" onClick={() => setRedeeming(true)}>
-              <TicketCheckIcon /> Mark redeemed
-            </Button>
-          </>
+          <Button size="sm" variant="outline" onClick={() => setEmailing(true)}>
+            <MailIcon /> Email
+          </Button>
+        )}
+        {issued && canRedeem && (
+          <Button size="sm" variant="outline" onClick={() => setRedeeming(true)}>
+            <TicketCheckIcon /> Mark redeemed
+          </Button>
         )}
         {voucher.status === 'draft' && (
           <Button size="sm" variant="outline" asChild>
@@ -194,7 +205,7 @@ function Header({ voucher, canEdit, canCancel }: { voucher: Voucher; canEdit: bo
             </a>
           </Button>
         )}
-        {voucher.status === 'redeemed' && canEdit && (
+        {voucher.status === 'redeemed' && canRedeem && (
           <Button size="sm" variant="ghost" onClick={() => setUndoing(true)}>
             <Undo2Icon /> Undo redemption
           </Button>

@@ -12,7 +12,8 @@ export type Area =
   | 'employees' // the employee list and what guests said about named employees
   | 'marketingExport'
   | 'campaigns' // campaigns and their public forms
-  | 'vouchers' // gift vouchers: issuing, emailing, redeeming
+  | 'vouchers' // gift vouchers: issuing, emailing
+  | 'redeemVouchers' // marking a gift voucher redeemed, or undoing that: admin only
   | 'cancelVouchers' // cancelling a gift voucher: admin only
   | 'mergeGuests'
   | 'settings'
