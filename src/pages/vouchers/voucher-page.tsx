@@ -68,6 +68,7 @@ function VoucherDetail({ id }: { id: number }) {
   const { data: voucher, isPending, error } = useVoucher(id)
   const canEdit = can(me?.permissions, 'vouchers', 'edit')
   const canEditGuests = can(me?.permissions, 'guests', 'edit')
+  const canCancel = can(me?.permissions, 'cancelVouchers', 'edit') // admin only
 
   if (isPending) {
     return (
@@ -99,7 +100,7 @@ function VoucherDetail({ id }: { id: number }) {
       <Link to="/vouchers" className="flex w-fit items-center gap-1 text-sm text-muted-foreground hover:text-foreground">
         <ArrowLeftIcon className="size-4" /> Vouchers
       </Link>
-      <Header voucher={voucher} canEdit={canEdit} />
+      <Header voucher={voucher} canEdit={canEdit} canCancel={canCancel} />
       <div className="grid items-start gap-6 lg:grid-cols-2">
         <div className="grid gap-6">
           <PersonCard voucher={voucher} role="recipient" editable={draft} canEditGuests={canEditGuests} />
@@ -136,7 +137,7 @@ function printPdf(id: number) {
   document.body.appendChild(frame)
 }
 
-function Header({ voucher, canEdit }: { voucher: Voucher; canEdit: boolean }) {
+function Header({ voucher, canEdit, canCancel }: { voucher: Voucher; canEdit: boolean; canCancel: boolean }) {
   const { undoRedeem } = useVoucherMutations()
   const [emailing, setEmailing] = useState(false)
   const [redeeming, setRedeeming] = useState(false)
@@ -198,7 +199,7 @@ function Header({ voucher, canEdit }: { voucher: Voucher; canEdit: boolean }) {
             <Undo2Icon /> Undo redemption
           </Button>
         )}
-        {(voucher.status === 'draft' || issued) && canEdit && (
+        {(voucher.status === 'draft' || issued) && canCancel && (
           <DropdownMenu>
             <DropdownMenuTrigger asChild>
               <Button size="icon" variant="ghost" className="size-8" aria-label="More">
