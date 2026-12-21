@@ -32,6 +32,7 @@ import { CampaignsPage } from '@/pages/campaigns/campaigns-list'
 import { EmailListPage } from '@/pages/marketing/email-list'
 import { UnsubscribesPage } from '@/pages/marketing/unsubscribes'
 import { MarketingLayout } from '@/pages/marketing/marketing-layout'
+import { AuditLogPage } from '@/pages/settings/audit-log'
 import { ContactImportDetailPage } from '@/pages/settings/contact-imports/contact-import-detail'
 import { ContactImportHistoryPage } from '@/pages/settings/contact-imports/contact-import-history'
 import { DeletedItemsPage } from '@/pages/settings/deleted-items'
@@ -296,6 +297,7 @@ const router = createBrowserRouter([
           { path: 'contact-imports/history', element: <ContactImportHistoryPage /> },
           { path: 'contact-imports/:id', element: <ContactImportDetailPage /> },
           { path: 'deleted-items', element: <DeletedItemsPage /> },
+          { path: 'audit-log', element: <AuditLogPage /> },
         ],
       },
       { path: '*', element: <NotFoundPage /> },

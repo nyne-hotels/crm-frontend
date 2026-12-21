@@ -1423,3 +1423,76 @@ export interface LeadVoucher {
   validUntil: string | null
   recipientName: string | null
 }
+
+// ---------- Settings → Audit log ----------
+export type AuditActor = 'staff' | 'website' | 'mailchimp' | 'system' | 'anonymous'
+export type AuditEntityType =
+  | 'guest'
+  | 'stay'
+  | 'lead'
+  | 'interaction'
+  | 'note'
+  | 'company'
+  | 'feedback'
+  | 'mention'
+  | 'employee'
+  | 'voucher'
+  | 'campaign'
+  | 'staff'
+  | 'hotel'
+  | 'occasion'
+  | 'tag'
+  | 'contactImport'
+  | 'bookingImport'
+
+export interface AuditEvent {
+  id: number
+  occurredAt: string
+  actor: AuditActor
+  staff: { id: number; name: string | null } | null
+  action: string // e.g. 'lead.status'
+  actionLabel: string // "Changed a lead's status"
+  area: string
+  areaLabel: string
+  entity: { type: AuditEntityType; id: string; label: string | null } | null // the record, by its name at the time
+  meta: Record<string, unknown> | null // the route's other parameters, an import's counts …
+  ipAddress: string | null
+  userAgent: string | null
+  changeCount: number
+}
+
+export interface AuditLogPage {
+  rows: AuditEvent[]
+  total: number
+  page: number
+  pageSize: number
+}
+
+export interface AuditField {
+  column: string
+  label: string
+  old: unknown
+  new: unknown
+  oldName: string | null // what an id points at: the staff member, hotel, guest …
+  newName: string | null
+}
+
+export interface AuditChange {
+  id: number
+  table: string
+  tableLabel: string // 'Guest', 'Email or phone' …
+  rowId: string | null
+  op: 'insert' | 'update' | 'delete'
+  fields: AuditField[]
+}
+
+export interface AuditEventDetail extends AuditEvent {
+  metaNames: Record<string, string> // guests named in meta: removeId → "Anne Perera"
+  changes: AuditChange[]
+}
+
+export interface AuditLogOptions {
+  staff: { id: number; name: string | null; isActive: boolean }[]
+  areas: { key: string; label: string }[]
+  actions: { key: string; label: string; area: string }[]
+}

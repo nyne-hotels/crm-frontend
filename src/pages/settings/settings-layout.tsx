@@ -9,6 +9,7 @@ const TABS = [
   { label: 'Merge history', to: '/settings/merges' },
   { label: 'Import contacts', to: '/settings/contact-imports' },
   { label: 'Deleted items', to: '/settings/deleted-items' },
+  { label: 'Audit log', to: '/settings/audit-log' },
 ]
 
 export function SettingsLayout() {
