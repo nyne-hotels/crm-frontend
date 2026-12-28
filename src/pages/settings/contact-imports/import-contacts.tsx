@@ -312,8 +312,10 @@ function ConfirmStep({
       `${plural(s.changedContacts, 'existing contact')} will be changed. Their old values are kept in the change log.`,
     s.primaryChanges > 0 &&
       `${plural(s.primaryChanges, 'contact')} will get a new primary email or phone. The old one stays on the contact as an extra.`,
-    s.optedBackIn.email > 0 && `${plural(s.optedBackIn.email, 'contact')} who had opted out of email will be opted back in.`,
-    s.optedBackIn.whatsapp > 0 && `${plural(s.optedBackIn.whatsapp, 'contact')} who had opted out of WhatsApp will be opted back in.`,
+    !!s.keptOptedOut?.email &&
+      `${plural(s.keptOptedOut.email, 'contact')} who opted out of email will stay opted out, although the file says Yes. If they have changed their mind, record it on their profile.`,
+    !!s.keptOptedOut?.whatsapp &&
+      `${plural(s.keptOptedOut.whatsapp, 'contact')} who opted out of WhatsApp will stay opted out, although the file says Yes. If they have changed their mind, record it on their profile.`,
     s.optedOut.email > 0 && `${plural(s.optedOut.email, 'contact')} who had opted in to email will be opted out.`,
     s.optedOut.whatsapp > 0 && `${plural(s.optedOut.whatsapp, 'contact')} who had opted in to WhatsApp will be opted out.`,
     s.doNotContactOptIns > 0 &&

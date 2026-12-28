@@ -44,8 +44,8 @@ const WARNINGS: [string, string][] = [
     'Every filled cell replaces what the CRM has: names, type, country, company, and the primary email and phone. Empty cells change nothing.',
   ],
   [
-    'Consent follows the file.',
-    '“No” opts the person out. “Yes” opts them back in, even if they unsubscribed in the CRM or with the email tool. Only upload “Yes” for people who have agreed to marketing, and be ready to show where they agreed.',
+    'Consent follows the file, but “Yes” never undoes an opt-out.',
+    '“No” opts the person out. “Yes” opts them in, unless they opted out or unsubscribed before: they stay opted out. If they have changed their mind, record it on their profile, with when and where they said so. Only upload “Yes” for people who have agreed to marketing, and be ready to show where they agreed.',
   ],
   [
     'Updates cannot be undone in one step.',

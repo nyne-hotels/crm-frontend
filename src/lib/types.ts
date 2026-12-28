@@ -1255,7 +1255,7 @@ export interface ContactImportSummary {
   outcomes: Record<ContactRowOutcome, number>
   changedContacts: number
   primaryChanges: number
-  optedBackIn: Record<ConsentChannel, number>
+  keptOptedOut?: Record<ConsentChannel, number> // Yes in the file, but they opted out: they stay opted out
   optedOut: Record<ConsentChannel, number>
   doNotContactOptIns: number
   newCompanies: string[]
